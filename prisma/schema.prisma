@@ -1,0 +1,128 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Question {
+  id              String   @id @default(uuid())
+  stackexchangeId Int      @unique @map("stackexchange_id")
+  title           String
+  tags            String[]
+  score           Int      @default(0)
+  contentHash     String   @unique @map("content_hash")
+  isPosted        Boolean  @default(false) @map("is_posted")
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  answers Answer[]
+  posts   Post[]
+
+  @@map("questions")
+}
+
+model Answer {
+  id              String   @id @default(uuid())
+  questionId      String   @map("question_id")
+  stackexchangeId Int      @unique @map("stackexchange_id")
+  body            String
+  score           Int      @default(0)
+  isAccepted      Boolean  @default(false) @map("is_accepted")
+  rankScore       Float    @default(0) @map("rank_score")
+  createdAt       DateTime @default(now()) @map("created_at")
+
+  question Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@map("answers")
+}
+
+model Post {
+  id                String     @id @default(uuid())
+  questionId        String     @map("question_id")
+  dailyBatchId      String?    @map("daily_batch_id")
+  telegramMessageId String?    @map("telegram_message_id")
+  scheduledAt       DateTime?  @map("scheduled_at")
+  postedAt          DateTime?  @map("posted_at")
+  status            PostStatus @default(PENDING)
+
+  question   Question    @relation(fields: [questionId], references: [id])
+  dailyBatch DailyBatch? @relation(fields: [dailyBatchId], references: [id])
+
+  @@unique([questionId])
+  @@map("posts")
+}
+
+enum PostStatus {
+  PENDING
+  POSTED
+  FAILED
+}
+
+model DailyBatch {
+  id         String      @id @default(uuid())
+  date       DateTime    @db.Date
+  status     BatchStatus @default(PENDING)
+  totalPosts Int         @default(0) @map("total_posts")
+  createdAt  DateTime    @default(now()) @map("created_at")
+
+  posts Post[]
+
+  @@unique([date])
+  @@map("daily_batches")
+}
+
+enum BatchStatus {
+  PENDING
+  COMPLETED
+  PARTIAL
+}
+
+model JobLog {
+  id        String    @id @default(uuid())
+  type      JobType
+  status    JobStatus
+  error     String?
+  metadata  Json?
+  createdAt DateTime  @default(now()) @map("created_at")
+
+  @@map("jobs_log")
+}
+
+enum JobType {
+  INGEST
+  RANK
+  DAILY_SELECT
+  TELEGRAM_PUBLISH
+}
+
+enum JobStatus {
+  SUCCESS
+  FAILED
+  RETRY
+}
+
+model FailedPost {
+  id           String   @id @default(uuid())
+  questionId   String   @map("question_id")
+  dailyBatchId String   @map("daily_batch_id")
+  error        String
+  retryCount   Int      @default(0) @map("retry_count")
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  @@map("failed_posts")
+}
+
+model BotConfig {
+  id                String   @id @default(uuid())
+  isPaused          Boolean  @default(false) @map("is_paused")
+  tagsFilter        String[] @default(["grammar", "usage", "idioms", "vocabulary", "common-mistakes"]) @map("tags_filter")
+  minScoreThreshold Int      @default(5) @map("min_score_threshold")
+  dailyPostLimit    Int      @default(5) @map("daily_post_limit")
+  timezone          String   @default("UTC")
+  updatedAt         DateTime @updatedAt @map("updated_at")
+
+  @@map("bot_config")
+}
