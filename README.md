@@ -1,12 +1,12 @@
 # StackAnswer Telegram Bot Engine
 
-A NestJS backend that fetches high-quality Q&A from English Stack Exchange, ranks answers, and publishes exactly **5 curated posts per day** to a Telegram channel.
+A NestJS backend that fetches high-quality Q&A from English Stack Exchange, ranks answers, and publishes **one curated question every 4 hours** to a Telegram channel.
 
 ## Features
 
 - **Stack Exchange ingestion** — Fetches tagged questions every 15 minutes
 - **Answer ranking** — Scores answers by acceptance, votes, clarity, and examples
-- **Daily publishing** — Selects top 5 diverse questions and posts at 8:00 AM UTC
+- **Scheduled publishing** — Posts 1 top-ranked question every 4 hours (6 per day max)
 - **Deduplication** — Hash-based fingerprinting prevents duplicate posts
 - **Telegram bot** — Admin commands for pause/resume, tag filters, manual publish
 - **PostgreSQL storage** — Prisma ORM with full job logging
@@ -61,7 +61,7 @@ npm run start:dev
 |---|---|---|
 | Ingestion | Every 15 min | Fetch new Stack Exchange questions |
 | Ranking | 2:00 AM daily | Score all unposted answers |
-| Publishing | 8:00 AM daily | Post top 5 questions to Telegram |
+| Publishing | Every 4 hours | Post 1 top-ranked question to Telegram |
 
 Cron expressions are configurable via `.env`.
 

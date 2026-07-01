@@ -8,7 +8,7 @@ export const RANKING_WEIGHTS = {
 export const QUALITY_THRESHOLDS = {
   MIN_ANSWER_LENGTH: 100,
   MIN_QUESTION_SCORE: 5,
-  DAILY_POST_LIMIT: 5,
+  DAILY_POST_LIMIT: 6,
 } as const;
 
 export const DIVERSITY_TAGS = [

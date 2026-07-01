@@ -120,7 +120,7 @@ model BotConfig {
   isPaused          Boolean  @default(false) @map("is_paused")
   tagsFilter        String[] @default(["grammar", "usage", "idioms", "vocabulary", "common-mistakes"]) @map("tags_filter")
   minScoreThreshold Int      @default(5) @map("min_score_threshold")
-  dailyPostLimit    Int      @default(5) @map("daily_post_limit")
+  dailyPostLimit    Int      @default(6) @map("daily_post_limit")
   timezone          String   @default("UTC")
   updatedAt         DateTime @updatedAt @map("updated_at")
 

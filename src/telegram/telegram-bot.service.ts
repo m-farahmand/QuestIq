@@ -108,7 +108,7 @@ export class TelegramBotService implements OnModuleInit, OnModuleDestroy {
       return ctx.reply(
         [
           `Status: ${config?.isPaused ? '⏸ Paused' : '▶️ Active'}`,
-          `Daily limit: ${config?.dailyPostLimit ?? 5}`,
+          `Daily limit: ${config?.dailyPostLimit ?? 6}`,
           `Today's posts: ${batch?.totalPosts ?? 0}`,
           `Total questions: ${totalQuestions}`,
           `Posted: ${postedCount}`,
@@ -208,7 +208,7 @@ export class TelegramBotService implements OnModuleInit, OnModuleDestroy {
       await this.prisma.botConfig.create({
         data: {
           tagsFilter: [...DIVERSITY_TAGS],
-          dailyPostLimit: this.config.get<number>('dailyPostLimit', 5),
+          dailyPostLimit: this.config.get<number>('dailyPostLimit', 6),
         },
       });
     }

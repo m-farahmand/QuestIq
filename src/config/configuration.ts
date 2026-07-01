@@ -20,8 +20,8 @@ export default () => ({
   scheduler: {
     ingest: process.env.CRON_INGEST ?? '*/15 * * * *',
     rank: process.env.CRON_RANK ?? '0 2 * * *',
-    publish: process.env.CRON_PUBLISH ?? '0 8 * * *',
+    publish: process.env.CRON_PUBLISH ?? '0 */4 * * *',
   },
-  dailyPostLimit: parseInt(process.env.DAILY_POST_LIMIT ?? '5', 10),
+  dailyPostLimit: parseInt(process.env.DAILY_POST_LIMIT ?? '6', 10),
   timezone: process.env.TIMEZONE ?? 'UTC',
 });

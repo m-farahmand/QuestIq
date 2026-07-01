@@ -21,7 +21,7 @@ export class SchedulerService {
     private readonly ranking: RankingService,
     private readonly publisher: TelegramPublisherService,
   ) {
-    this.dailyPostLimit = this.config.get<number>('dailyPostLimit', 5);
+    this.dailyPostLimit = this.config.get<number>('dailyPostLimit', 6);
   }
 
   @Cron(process.env.CRON_INGEST ?? '*/15 * * * *')
@@ -50,15 +50,15 @@ export class SchedulerService {
     }
   }
 
-  @Cron(process.env.CRON_PUBLISH ?? '0 8 * * *')
-  async handleDailyPublish() {
+  @Cron(process.env.CRON_PUBLISH ?? '0 */4 * * *')
+  async handleScheduledPublish() {
     const botConfig = await this.prisma.botConfig.findFirst();
     if (botConfig?.isPaused) {
-      this.logger.debug('Bot paused — skipping daily publish');
+      this.logger.debug('Bot paused — skipping scheduled publish');
       return;
     }
 
-    this.logger.log('Running daily publish job');
+    this.logger.log('Running scheduled publish job (1 question)');
     const jobLog = await this.prisma.jobLog.create({
       data: { type: JobType.DAILY_SELECT, status: JobStatus.RETRY },
     });
@@ -89,12 +89,11 @@ export class SchedulerService {
         });
       }
 
-      const remaining = limit - batch.totalPosts;
-      const selected = await this.ranking.selectTopQuestions(remaining);
-      const questionIds = selected.map((s) => s.questionId);
+      await this.ranking.rankAllUnposted();
 
-      if (questionIds.length === 0) {
-        this.logger.warn('No questions available for daily publish');
+      const selected = await this.ranking.selectTopQuestions(1);
+      if (selected.length === 0) {
+        this.logger.warn('No questions available for scheduled publish');
         await this.prisma.jobLog.update({
           where: { id: jobLog.id },
           data: {
@@ -106,12 +105,13 @@ export class SchedulerService {
       }
 
       const published = await this.publisher.publishDailyBatch(
-        questionIds,
+        [selected[0].questionId],
         batch.id,
       );
 
+      const newTotal = batch.totalPosts + published;
       const batchStatus =
-        published === remaining ? 'COMPLETED' : published > 0 ? 'PARTIAL' : 'PENDING';
+        newTotal >= limit ? 'COMPLETED' : published > 0 ? 'PARTIAL' : 'PENDING';
 
       await this.prisma.dailyBatch.update({
         where: { id: batch.id },
@@ -125,18 +125,18 @@ export class SchedulerService {
         where: { id: jobLog.id },
         data: {
           status: JobStatus.SUCCESS,
-          metadata: { published, selected: questionIds.length, batchId: batch.id },
+          metadata: { published, batchId: batch.id },
         },
       });
 
-      this.logger.log(`Daily publish complete: ${published}/${remaining} posts`);
+      this.logger.log(`Scheduled publish complete: ${published} post`);
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       await this.prisma.jobLog.update({
         where: { id: jobLog.id },
         data: { status: JobStatus.FAILED, error: message },
       });
-      this.logger.error('Daily publish job failed', error);
+      this.logger.error('Scheduled publish job failed', error);
     }
   }
 }
